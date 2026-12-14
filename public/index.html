@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="my">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; media-src 'self' blob:; img-src 'self' blob: data:; connect-src 'self' blob: data: https://generativelanguage.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#0b0b10">
+<title>AI Auto Video Editor</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <h1><span class="logo">▶</span> AI Ad Editor</h1>
+  <span id="status" class="pill">API မချိတ်ရသေး</span>
+</header>
+<main>
+  <p id="error" role="alert" hidden></p>
+  <p id="boot" class="panel">ဖွင့်နေသည်… · Loading…<br><small>ကြာနေရင် http://localhost/… ကနေ ဖွင့်ထားမထား စစ်ပါ (file ကို double-click မဖွင့်ပါနဲ့) · Open through a web server, not by double-clicking.</small></p>
+  <p id="insecure" class="warn" hidden>⚠️ HTTPS သို့မဟုတ် localhost မဟုတ်လို့ မြန်တဲ့ rendering (WebCodecs) မရပါ · Not a secure context, WebCodecs is disabled.</p>
+
+  <section id="s-home" hidden>
+    <details id="settings" class="panel">
+      <summary>🔑 Gemini API ချိန်ညှိချက် · API settings</summary>
+      <label>API key
+        <span class="inline"><input id="apiKey" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="သင့် key ကို ဒီမှာ ထည့်ပါ"><button type="button" id="showKey" aria-pressed="false">ပြ · Show</button></span>
+      </label>
+      <p class="note">Key ယူရန် · Get a key: <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">aistudio.google.com/app/apikey</a></p>
+      <label>Model<select id="model"></select></label>
+      <label id="customModelRow" hidden>Model အမည် · Model ID<input id="customModel" autocapitalize="none" spellcheck="false"></label>
+      <label class="row"><input id="saveKey" type="checkbox"> ဒီ browser မှာ key သိမ်းထားမည် · Save key on this device</label>
+      <p class="warn">⚠️ အများသုံး/မျှသုံး ကွန်ပျူတာ၊ ဖုန်းမှာ key မသိမ်းပါနဲ့။ Browser ထဲ သိမ်းထားတဲ့ key ကို အဲဒီစက်သုံးသူ ဖတ်နိုင်ပါတယ်။<br>Do not save your key on a shared or public computer.</p>
+      <div class="pair"><button type="button" id="testKey">🔌 ချိတ်ဆက်မှု စမ်း · Test</button><button type="button" id="clearKey">🗑️ Key ဖျက် · Clear</button></div>
+      <p id="keyMessage" class="note" aria-live="polite"></p>
+    </details>
+
+    <div class="panel">
+      <h2>၁. ဗီဒီယို · Videos</h2>
+      <label class="drop">🎬 ဗီဒီယို ထည့်ရန် နှိပ်ပါ · Add video(s)
+        <input id="files" type="file" accept="video/*" multiple>
+        <span>၁၀ ခုအထိ၊ စုစုပေါင်း ၁၂၀ စက္ကန့် · up to 10 clips, 120s total</span>
+      </label>
+      <ul id="fileList"></ul>
+      <p id="fileInfo" class="note"></p>
+    </div>
+
+    <div class="panel">
+      <h2>၂. ညွှန်ကြားချက် · Your instructions</h2>
+      <div class="chips" id="presets"></div>
+      <label>Prompt (မြန်မာ / English / 中文)
+        <textarea id="prompt" rows="4" maxlength="1500" placeholder="ဥပမာ - တက်ကြွတဲ့ ကြော်ငြာ၊ အဝါရောင် မြန်မာစာတန်း၊ ပစ္စည်းကို zoom ဆွဲ၊ flash ကူးပြောင်းမှု၊ အဆုံးမှာ မှာယူဖို့ ဖိတ်ခေါ်"></textarea>
+      </label>
+    </div>
+
+    <div class="panel">
+      <h2>၃. AI ခွဲခြမ်း · Analyze</h2>
+      <label>AI ဆီ ပို့မည့် ဗီဒီယို · What to send
+        <select id="sendMode">
+          <option value="original">မူရင်းဖိုင် (အကောင်းဆုံး) · Original files</option>
+          <option value="preview">မိတ္တူသေး 360p (data သက်သာ) · Small preview copy</option>
+        </select>
+      </label>
+      <p class="note" id="sendNote"></p>
+      <p class="note">🔒 ခလုတ်နှိပ်မှသာ ရွေးထားတဲ့ ဗီဒီယိုနဲ့ prompt ကို သင့် key သုံးပြီး <b>Google Gemini ဆီ တိုက်ရိုက်</b> ပို့ပါတယ်။ ခွဲခြမ်းပြီးရင် upload ဖိုင်ကို ဖျက်ခိုင်းပါတယ်။ Free tier key ဆိုရင် Google က data ကို သူ့ product တိုးတက်ဖို့ သုံးနိုင်ပါတယ်။ နောက်ဆုံးဗီဒီယိုကိုတော့ သင့်စက်ပေါ်မှာပဲ ထုတ်ပါတယ်။<br>Your video is sent directly to Google only when you press this button. Rendering stays on your device.</p>
+      <button id="analyze" class="primary">✨ AI နဲ့ စီစဉ်မည် · Create edit plan</button>
+      <button id="manual">✏️ AI မသုံးဘဲ ကိုယ်တိုင်ပြင် · Edit without AI</button>
+      <button id="resume" hidden>↩️ Plan ဆီ ပြန်သွား · Back to plan</button>
+    </div>
+    <p class="note center"><a href="test.html">📱 စက်စမ်းသပ်ရန် · Device test</a></p>
+  </section>
+
+  <section id="s-review" hidden>
+    <div class="panel">
+      <h2>အစီအစဉ် စစ်ဆေးရန် · Review plan</h2>
+      <p id="summary" class="note"></p>
+      <video id="cutPreview" playsinline controls hidden></video>
+    </div>
+    <div class="panel"><h3>✂️ အပိုင်းများ · Cuts</h3><ul id="clips"></ul></div>
+    <div class="panel">
+      <h3>💬 စာတန်းများ · Captions</h3>
+      <label>ပုံစံအားလုံး · Style for all<select id="styleAll"></select></label>
+      <ul id="captions"></ul>
+    </div>
+    <div class="panel"><h3>✨ Effects</h3><ul id="effects"></ul></div>
+    <div class="panel"><h3>🔀 ကူးပြောင်းမှု · Transitions</h3><ul id="transitions"></ul></div>
+    <div class="panel">
+      <h3>🎨 ပုံပန်း · Look</h3>
+      <label>အရောင် · Color grade<select id="grade"></select></label>
+      <label class="row"><input id="blurFill" type="checkbox"> နောက်ခံဝါးဖြည့် · Blurred background fill</label>
+      <label>နောက်ဆုံးစာ · End-card / CTA (ဗလာ = မထည့်)<input id="cta" maxlength="40"></label>
+      <label>Logo (optional)<input id="logo" type="file" accept="image/png,image/webp,image/jpeg"></label>
+    </div>
+    <div class="panel">
+      <h3>🔊 အသံ · Audio</h3>
+      <label class="row"><input id="keepAudio" type="checkbox"> မူရင်းအသံ ထားမည် · Keep original audio</label>
+      <label>မူရင်းအသံ အတိုးအကျယ် · Original volume <output id="originalOut"></output><input id="originalVolume" type="range" min="0" max="1" step="0.05"></label>
+      <label>သီချင်း · Music (optional) <small id="mood"></small><input id="music" type="file" accept="audio/*"></label>
+      <button type="button" id="clearMusic" hidden>သီချင်း ဖြုတ် · Remove music</button>
+      <label>သီချင်း အတိုးအကျယ် · Music volume <output id="musicOut"></output><input id="musicVolume" type="range" min="0" max="1" step="0.05"></label>
+      <p class="note">ကိုယ်သုံးခွင့်ရှိတဲ့ သီချင်းပဲ ထည့်ပါ · Use music you have the rights to.</p>
+    </div>
+    <div class="panel">
+      <label>ထုတ်မည့် ချိန်ညှိချက် · Render setting
+        <select id="renderMode">
+          <option value="standard">Standard — 720p အရည်အသွေးမြင့်</option>
+          <option value="lowmem">Low Memory — 720p (ဖုန်း 4GB)</option>
+          <option value="saver">Performance Saver — 540p မြန်၊ ပေါ့</option>
+        </select>
+      </label>
+      <button id="render" class="primary">🎞️ ဗီဒီယို ထုတ်မည် · Render</button>
+      <button id="reset">♻️ မူလ plan ပြန်ထား · Reset plan</button>
+      <button id="back">⬅️ နောက်သို့ · Back</button>
+    </div>
+  </section>
+
+  <section id="s-progress" hidden>
+    <div class="panel">
+      <h2 id="stage"></h2>
+      <progress id="bar" max="1" value="0"></progress>
+      <p id="eta"></p>
+      <p class="warn">⚠️ ပြီးသည်အထိ ဒီစာမျက်နှာကို မပိတ်ပါနဲ့၊ တခြား app/tab သို့ မကူးပါနဲ့။<br>Keep this screen open.</p>
+      <p class="warn" id="tabWarn" hidden>⚠️ Tab ကူးထားလို့ နှေးနိုင်/ချို့ယွင်းနိုင်ပါတယ် · You switched away; check the result.</p>
+      <button id="cancel">✖ ရပ်မည် · Cancel</button>
+    </div>
+  </section>
+
+  <section id="s-result" hidden>
+    <div class="panel">
+      <h2>ပြီးပါပြီ ✅ Done</h2>
+      <video id="result" controls playsinline loop></video>
+      <p id="resultInfo" class="note"></p>
+      <p id="formatWarn" class="warn" hidden>ဒီ browser က MP4 မထုတ်နိုင်လို့ <b>WebM</b> ဖိုင် ထွက်ပါတယ် · This is a WebM file, not MP4.</p>
+      <a id="download" class="button primary">⬇️ သိမ်းမည် · Download</a>
+      <button id="share">📤 မျှဝေမည် · Share</button>
+      <button id="edit">✏️ ပြန်ပြင်မည် · Edit plan again</button>
+      <button id="again">🆕 အသစ်စမည် · New project</button>
+    </div>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="my">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; media-src 'self' blob:; img-src 'self' blob: data:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'none'">
+<title>Device test</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="wrap"><h1>ဖုန်းစမ်းသပ်ခြင်း · Device test</h1></header>
+<main>
+  <p class="note">၁၀ စက္ကန့် နမူနာကို ဖုန်းပေါ်မှာ ထုတ်ကြည့်ပြီး ရလဒ်ပြပါမယ်။ API key မလိုပါ၊ AI မခေါ်ပါ၊ ဘာမှ upload မတင်ပါ။ <a href="index.html">⬅ App ဆီ ပြန်</a></p>
+  <label>Render setting<select id="mode"><option value="standard">Standard</option><option value="lowmem">Low Memory</option><option value="saver">Performance Saver</option></select></label>
+  <label>ကိုယ့်ဗီဒီယိုနဲ့ စမ်းရန် · Use own video (optional)<input id="file" type="file" accept="video/*"></label>
+  <label class="row"><input id="forceRecorder" type="checkbox"> MediaRecorder fallback ကို စမ်းရန်</label>
+  <button id="run" class="primary">▶ စမ်းမည် · Run test</button>
+  <progress id="bar" max="1" value="0"></progress>
+  <p id="status"></p>
+  <pre id="report"></pre>
+  <video id="out" controls playsinline hidden></video>
+  <a id="download" class="button" hidden>⬇️ Download</a>
+  <button id="copy">📋 Copy report</button>
+</main>
+<script type="module" src="test.js"></script>
+</body>
+</html>
